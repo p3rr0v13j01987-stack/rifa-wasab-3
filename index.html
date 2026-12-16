@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💣 Buscaminas Rifa WhatsApp</title>
+<style>
+  body{background:#008080;font-family:Arial;text-align:center;padding:10px;margin:0}
+  .ventana{background:#c0c0c0;border:3px solid #fff;border-right-color:#808080;border-bottom-color:#808080;max-width:640px;margin:auto;padding:12px}
+  .titulo{background:#000080;color:#fff;padding:8px;font-weight:bold;text-align:left}
+  input,textarea{width:92%;padding:11px;margin:5px 0;border:2px inset #fff;font-size:15px;font-family:Arial}
+  button{background:#c0c0c0;border:3px outset #fff;padding:12px 20px;font-weight:bold;font-size:16px;cursor:pointer;width:94%}
+  button:active{border-style:inset}
+  button.verde{background:#25D366;color:#fff}
+  button.was{background:#25D366;color:#fff;font-size:18px}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:#808080;padding:4px;margin-top:10px}
+  .celda{background:#c0c0c0;border:3px outset #fff;height:44px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;cursor:pointer}
+  .celda.sel{border:3px solid red;background:#ffff99}
+  .codigo{background:yellow;padding:10px;border:2px dashed #000;font-weight:bold;margin:10px 0;word-break:break-all}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="ventana" id="pOperador">
+  <div class="titulo">💣 Buscaminas - Operador</div>
+  <h1>💣 CREAR PARTIDA</h1>
+  <input id="wasOp" placeholder="Tu WhatsApp Ej: 346... (con 34)">
+  <input id="ganador" type="number" placeholder="Número ganador secreto 1-100">
+  <input id="premio" placeholder="Premio Ej: 100">
+  <input id="precio" placeholder="Precio Ej: 5">
+  <input id="bizum" placeholder="Tu Bizum">
+  <br><br>
+  <button onclick="crear()">▶️ GENERAR ENLACE PARA JUGADOR</button>
+  <p id="aviso" style="color:red"></p>
+  <div id="zonaEnlace" class="hidden">
+    <p><b>✅ ENLACE GENERADO:</b></p>
+    <textarea id="linkJugador" rows="4" readonly onclick="this.select()"></textarea>
+    <br>
+    <button class="verde" onclick="copiar()">📋 COPIAR ENLACE</button>
+    <p id="copiado" style="color:green;font-weight:bold"></p>
+    <button class="was" onclick="mandarWhatsEnlace()">💬 COMPARTIR POR WHATSAPP</button>
+    <div class="codigo" id="codigoHonradoOp"></div>
+  </div>
+  <p style="font-size:12px">Regalo para todos. Podría haberse monopolizado, pero no está bien. Felices Fiestas ❤️</p>
+</div>
+
+<div class="ventana hidden" id="pJugador">
+  <div class="titulo">💣 Buscaminas - Jugador</div>
+  <h1 id="tJugador">💣 ELIGE TU CASILLA</h1>
+  <p id="infoJugador"></p>
+  <div class="grid" id="grid"></div>
+  <br>
+  <p><b>Tu casilla elegida: <span id="casillaElegida">-</span></b></p>
+  <input id="nombreJugador" placeholder="Tu nombre">
+  <button class="was" onclick="enviarCodigoWas()">💬 ENVIAR MI CÓDIGO POR WHATSAPP</button>
+  <p id="res"></p>
+  <div id="zonaCodigo" class="hidden">
+    <div class="codigo" id="codigoJugador"></div>
+    <button onclick="comprobarCodigo()">🔍 COMPROBAR MI CÓDIGO</button>
+    <p id="resFinal" style="font-weight:bold"></p>
+  </div>
+</div>
+
+<script>
+var config = null;
+var elegido = 0;
+var miCodigo = "";
+var linkFinal = "";
+var codigoGanadorSecreto = "";
+
+function codificar(obj){ return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+function decodificar(str){ return JSON.parse(decodeURIComponent(escape(atob(str)))); }
+
+window.onload = function(){
+  if(location.hash && location.hash.length > 5){
+    try{ config = decodificar(location.hash.substring(1)); mostrarJugador(); }
+    catch(e){ alert("Enlace no válido"); }
+  }
+};
+
+function crear(){
+  var wasOp = document.getElementById('wasOp').value.trim().replace(/[^0-9]/g,'');
+  var ganador = document.getElementById('ganador').value.trim();
+  var premio = document.getElementById('premio').value.trim();
+  var precio = document.getElementById('precio').value.trim();
+  var bizum = document.getElementById('bizum').value.trim();
+  if(!wasOp || !ganador || !premio || !precio){
+    document.getElementById('aviso').innerText = "⚠️ Rellena WhatsApp, número ganador, premio y precio";
+    return;
+  }
+  var codigoHonrado = "HONRADO-" + (parseInt(ganador)*137 + 9871) + "-FIESTAS";
+  config = { wasOp: wasOp, ganador: ganador, premio: premio, precio: precio, bizum: bizum, codigoHonrado: codigoHonrado };
+  var base = location.href.split('#')[0];
+  linkFinal = base + "#" + codificar(config);
+  document.getElementById('zonaEnlace').classList.remove('hidden');
+  document.getElementById('linkJugador').value = linkFinal;
+  document.getElementById('codigoHonradoOp').innerText = "🔒 CÓDIGO HONRADO: " + codigoHonrado;
+  setTimeout(function(){ document.getElementById('linkJugador').select(); }, 100);
+}
+
+function copiar(){
+  var t = document.getElementById('linkJugador');
+  t.select(); t.setSelectionRange(0,99999);
+  try{ document.execCommand('copy'); document.getElementById('copiado').innerText = "✅ COPIADO."; }catch(e){}
+  if(navigator.clipboard){ navigator.clipboard.writeText(linkFinal).then(function(){ document.getElementById('copiado').innerText = "✅ COPIADO."; }); }
+}
+
+function mandarWhatsEnlace(){
+  var texto = "🎄 ¡Únete a mi Rifa Buscaminas! Elige tu casilla aquí: " + linkFinal + " | Código honrado: " + config.codigoHonrado;
+  window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+}
+
+function mostrarJugador(){
+  document.getElementById('pOperador').classList.add('hidden');
+  document.getElementById('pJugador').classList.remove('hidden');
+  document.getElementById('tJugador').innerText = "💣 RIFA: " + config.premio + "€ - Elige tu casilla";
+  document.getElementById('infoJugador').innerText = "Precio: " + config.precio + "€ por Bizum a " + config.bizum;
+  var grid = document.getElementById('grid');
+  grid.innerHTML = "";
+  for(var i=1;i<=100;i++){
+    (function(n){
+      var d = document.createElement('div');
+      d.className = 'celda'; d.innerText = n;
+      d.onclick = function(){
+        elegido = n;
+        document.getElementById('casillaElegida').innerText = n;
+        document.querySelectorAll('.celda').forEach(function(c){ c.classList.remove('sel'); });
+        d.classList.add('sel');
+      };
+      grid.appendChild(d);
+    })(i);
+  }
+}
+
+function enviarCodigoWas(){
+  var nombre = document.getElementById('nombreJugador').value.trim() || "Jugador";
+  if(!elegido){ alert("Elige primero una casilla"); return; }
+
+  // AQUÍ ESTÁ EL CAMBIO: SOLO EL CÓDIGO, SIN DECIR SI GANA O PIERDE
+  // El código ganador secreto es el número honrado. Los demás son aleatorios, pero con el mismo formato.
+  var numeroHonrado = (parseInt(config.ganador)*137 + 9871);
+  if(String(elegido) === String(config.ganador)){
+    miCodigo = "COD-" + elegido + "-" + numeroHonrado;
+    codigoGanadorSecreto = miCodigo;
+  } else {
+    var aleatorio = Math.floor(Math.random()*9000+1000);
+    // Evitamos que por casualidad coincida con el ganador
+    if(aleatorio === numeroHonrado) aleatorio += 1;
+    miCodigo = "COD-" + elegido + "-" + aleatorio;
+  }
+
+  document.getElementById('zonaCodigo').classList.remove('hidden');
+  document.getElementById('codigoJugador').innerText = "💬 TU CÓDIGO: " + miCodigo;
+  document.getElementById('res').innerText = "Se abre WhatsApp para enviar tu código al operador.";
+
+  var mensaje = "Hola, soy " + nombre + ". Mi casilla es " + elegido + ". Mi código es: " + miCodigo;
+  window.open("https://wa.me/" + config.wasOp + "?text=" + encodeURIComponent(mensaje), "_blank");
+}
+
+function comprobarCodigo(){
+  var numeroHonrado = (parseInt(config.ganador)*137 + 9871);
+  var codigoCorrecto = "COD-" + config.ganador + "-" + numeroHonrado;
+  if(miCodigo === codigoCorrecto){
+    document.getElementById('resFinal').innerHTML = "🎉💥 ¡HAS GANADO! Tu código es CORRECTO. Enseña este WhatsApp al operador y cobra " + config.premio + "€";
+  } else {
+    document.getElementById('resFinal').innerHTML = "❌ Tu código no es el correcto. Gracias por jugar.";
+  }
+}
+</script>
+</body>
+</html>
